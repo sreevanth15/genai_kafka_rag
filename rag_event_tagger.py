@@ -128,10 +128,10 @@ class RAGEventTagger:
             # Generate query embedding
             query_vector = self.embedding_model.encode(content).tolist()
             
-            # Search in Qdrant - correct API for v1.7+
-            search_result = self.qdrant_client.search(
+            # Search in Qdrant - using query_points for v1.7+
+            search_result = self.qdrant_client.query_points(
                 collection_name=self.collection_name,
-                query_vector=query_vector,
+                query=query_vector,
                 limit=top_k
             )
             
@@ -142,7 +142,7 @@ class RAGEventTagger:
                     'score': hit.score,
                     'keywords': hit.payload['keywords']
                 }
-                for hit in search_result
+                for hit in search_result.points
             ]
             
         except Exception as e:

@@ -2,14 +2,18 @@
 
 ## Quick Guide: Adding Patterns in 3 Easy Steps
 
+**Last Updated:** February 19, 2026  
+**Current Version:** 2.0.0
+
 ---
 
 ## 📊 Current System Status
 
-- **Documented Patterns:** E1-E10 (in PATTERN_DEFINITIONS_E1_E10.md)
+- **Documented Patterns:** E1-E20 (in PATTERN_DEFINITIONS.md)
 - **Implemented Patterns:** E1-E20 (in event_tagger.py)
 - **Capacity:** Unlimited patterns supported
-- **Hot Reload:** Service restart required (5 seconds)
+- **Hot Reload:** Service restart required (~10 seconds)
+- **System:** Production-ready with News API integration
 
 ---
 
@@ -57,7 +61,7 @@
 
 ### **Step 2: Document the Pattern** ⏱️ 1-2 minutes (Optional but Recommended)
 
-**File:** `PATTERN_DEFINITIONS_E1_E10.md` (or create PATTERN_DEFINITIONS_E11_E30.md)
+**File:** `PATTERN_DEFINITIONS.md` (update existing doc or add new section)
 
 **Template:**
 ```markdown
@@ -85,17 +89,25 @@
 
 ---
 
-### **Step 3: Restart Service** ⏱️ 5 seconds
+### **Step 3: Restart Service** ⏱️ ~10 seconds
 
-**Option A - Restart Single Service (Recommended):**
+**Restart Event Tagger:**
 ```bash
-docker-compose restart kafka_rag_service
+docker-compose restart event-tagger
 ```
 
-**Option B - Restart All Services:**
+**Or rebuild if you made other changes:**
 ```bash
-./STOP_SYSTEM.sh
-./START_SYSTEM.sh
+docker-compose up -d --build event-tagger
+```
+
+**Verify the update:**
+```bash
+# Check service is running
+docker-compose ps event-tagger
+
+# View logs to see pattern loading
+docker-compose logs --tail=20 event-tagger
 ```
 
 **Verify Pattern is Active:**

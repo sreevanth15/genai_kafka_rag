@@ -1,26 +1,35 @@
-# Samsung Prism - Kafka Event Tagging System
+# Kafka-Integrated Event Tagging System
 ## Production Deployment Guide
 
 ## 🏢 Overview
 
-Enterprise-grade event tagging system using Apache Kafka and AI-powered pattern recognition, designed for Samsung Prism production environment.
+Enterprise-grade real-time event monitoring and intelligent tagging system using Apache Kafka, RAG (Retrieval-Augmented Generation), and AI-powered pattern recognition. Features real-time News API integration for continuous data ingestion.
+
+**Version:** 2.0.0  
+**Status:** Production Ready ✅  
+**Last Updated:** February 19, 2026
 
 ## 🎯 Architecture
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌─────────────────┐     ┌──────────────┐
-│   Log       │────▶│    Kafka     │────▶│  Event Tagging  │────▶│    Kafka     │
-│  Producer   │     │ (raw-logs)   │     │    Service      │     │(tagged-logs) │
-│  (Docker)   │     │   Topic      │     │   (Docker)      │     │    Topic     │
-└─────────────┘     └──────────────┘     └─────────────────┘     └──────────────┘
-                            │                      │                      │
-                            │                      │                      │
-                    ┌───────┴──────────┬──────────┴────────┬────────────┘
-                    │                  │                   │
-              ┌─────▼─────┐     ┌─────▼──────┐     ┌─────▼─────┐
-              │  Kafka UI  │     │ Prometheus │     │  Grafana  │
-              │   :8080    │     │   :9090    │     │   :3000   │
-              └────────────┘     └────────────┘     └───────────┘
+┌─────────────┐     ┌──────────────┐     ┌─────────────────────┐     ┌──────────────┐
+│   News API  │────▶│    Kafka     │────▶│   Event Tagging     │────▶│    Kafka     │
+│  (Producer) │     │ (raw-logs)   │     │  (RAG + Patterns)   │     │(tagged-logs) │
+│             │     │   Topic      │     │                     │     │    Topic     │
+└─────────────┘     └──────────────┘     └──────────┬──────────┘     └──────────────┘
+                            │                       │                        │
+                            │                       ↓                        │
+                    ┌───────┴────────┐     ┌──────────────┐      ┌─────────┴────────┐
+                    │                │     │   Qdrant     │      │                  │
+              ┌─────▼─────┐   ┌─────▼───┐ │ Vector DB    │ ┌────▼────┐  ┌─────────▼──┐
+              │  Kafka UI │   │ Grafana │ │              │ │Database │  │  Dashboard │
+              │   :8080   │   │  :3000  │ └──────────────┘ │  :5432  │  │   :8000    │
+              └───────────┘   └─────────┘                  └─────────┘  └────────────┘
+                                    │
+                             ┌──────┴──────┐
+                             │ Prometheus  │
+                             │    :9090    │
+                             └─────────────┘
 ```
 
 ## 🚀 Quick Start
@@ -28,77 +37,140 @@ Enterprise-grade event tagging system using Apache Kafka and AI-powered pattern 
 ### Prerequisites
 - Docker 20.10+
 - Docker Compose 2.0+
-- 4GB RAM minimum
-- 10GB disk space
+- 4GB RAM minimum (8GB recommended)
+- News API key (free at https://newsapi.org)
 
-### Deploy in 1 Command
+### Deploy in 3 Steps
 
 ```bash
-./deploy.sh
+# 1. Configure News API key
+echo "NEWS_API_KEY=your_api_key_here" > .env
+
+# 2. Start all services
+docker-compose up -d
+
+# 3. Verify deployment
+docker-compose ps
+docker-compose logs -f news-producer
 ```
 
-That's it! The script will:
-1. ✅ Check prerequisites
-2. ✅ Build Docker images
-3. ✅ Start all services
-4. ✅ Create Kafka topics
-5. ✅ Configure monitoring
+The system will:
+1. ✅ Start 10+ containerized services
+2. ✅ Create Kafka topics (raw-logs, tagged-logs)
+3. ✅ Initialize PostgreSQL database
+4. ✅ Set up Qdrant vector database
+5. ✅ Begin News API ingestion (every 15 minutes)
+6. ✅ Start real-time event tagging
 
 ## 📊 Access Points
 
-| Service | URL | Credentials |
-|---------|-----|-------------|
-| Kafka UI | http://localhost:8080 | None |
-| Grafana | http://localhost:3000 | admin/admin |
-| Prometheus | http://localhost:9090 | None |
+| Service | URL | Credentials | Purpose |
+|---------|-----|-------------|---------|
+| Dashboard | http://localhost:8000 | None | Real-time event monitoring |
+| Kafka UI | http://localhost:8080 | None | Message streaming analytics |
+| Grafana | http://localhost:3000 | admin/admin | Metrics visualization |
+| Prometheus | http://localhost:9090 | None | Raw metrics collection |
+| Qdrant | http://localhost:6333/dashboard | None | Vector database UI |
+| PostgreSQL | localhost:5432 | admin/admin123 | Event database |
 
 ## 🔧 Configuration
 
 ### Environment Variables
 
-Edit `docker-compose.yml` or create `.env` file:
+Create `.env` file in project root:
 
 ```bash
+# News API Configuration (Required)
+NEWS_API_KEY=your_api_key_here
+POLL_INTERVAL=900  # 15 minutes
+NEWS_CATEGORIES=technology,business,science,health
+
+# Tagging Configuration
+USE_RAG=true       # Enable RAG semantic search
+USE_LLM=false      # Enable OpenAI LLM (optional)
+
+# OpenAI API (Optional - for enhanced tagging)
+OPENAI_API_KEY=your_openai_key
+
 # Kafka Configuration
 KAFKA_BOOTSTRAP_SERVERS=kafka:29092
 INPUT_TOPIC=raw-logs
 OUTPUT_TOPIC=tagged-logs
 
+# Database
+POSTGRES_HOST=postgres
+POSTGRES_DB=event_tracking
+POSTGRES_USER=admin
+POSTGRES_PASSWORD=admin123
+
 # Processing
 BATCH_SIZE=100
 CONFIDENCE_THRESHOLD=0.7
-RATE_LIMIT=100
-
-# Logging
 LOG_LEVEL=INFO
+```
+
+### Operation Modes
+
+**Pattern-Only Mode (Fast & Free):**
+```bash
+USE_RAG=false USE_LLM=false docker-compose up -d
+```
+
+**RAG Mode (Recommended - Best Balance):**
+```bash
+USE_RAG=true USE_LLM=false docker-compose up -d
+```
+
+**Full AI Mode (Maximum Accuracy):**
+```bash
+USE_RAG=true USE_LLM=true OPENAI_API_KEY=sk-xxx docker-compose up -d
 ```
 
 ### Scaling
 
-Scale the event tagger service:
+Scale event-tagger service for higher throughput:
 
 ```bash
-docker-compose up -d --scale event-tagger=3
+# Scale to 5 instances
+docker-compose up -d --scale event-tagger=5
+
+# Verify scaling
+docker-compose ps
+docker stats
 ```
 
 ## 📈 Monitoring
 
-### View Real-time Metrics
+### Real-Time Dashboards
 
-1. **Kafka UI**: http://localhost:8080
-   - Topic details
-   - Message browser
-   - Consumer groups
+1. **Main Dashboard** (http://localhost:8000)
+   - Live event statistics
+   - Tag distribution charts
+   - Active alerts timeline
+   - System health status
+   - Recent events feed
 
-2. **Prometheus**: http://localhost:9090
-   - Service metrics
-   - Performance data
-   - Resource usage
+2. **Kafka UI** (http://localhost:8080)
+   - Topics: raw-logs, tagged-logs
+   - Message throughput
+   - Consumer lag monitoring
+   - Broker health status
 
-3. **Grafana**: http://localhost:3000
-   - Custom dashboards
-   - Alerts
-   - Visualizations
+3. **Grafana** (http://localhost:3000)
+   - Pre-built dashboards
+   - Custom visualizations
+   - Alert management
+   - Historical metrics
+
+4. **Prometheus** (http://localhost:9090)
+   - Raw metrics collection
+   - Service health checks
+   - Resource usage metrics
+
+5. **Qdrant** (http://localhost:6333/dashboard)
+   - Vector collection status
+   - Search performance
+   - Storage statistics
 
 ### View Logs
 
@@ -106,14 +178,33 @@ docker-compose up -d --scale event-tagger=3
 # All services
 docker-compose logs -f
 
-# Event tagger only
+# News producer
+docker-compose logs -f news-producer
+
+# Event tagger
 docker-compose logs -f event-tagger
 
-# Producer only
-docker-compose logs -f log-producer
+# Last 100 lines with timestamps
+docker-compose logs --tail=100 -t event-tagger
 
-# Last 100 lines
-docker-compose logs --tail=100 event-tagger
+# Follow multiple services
+docker-compose logs -f news-producer event-tagger
+```
+
+### Health Checks
+
+```bash
+# Dashboard API health
+curl http://localhost:8000/api/health
+
+# Check all services status
+docker-compose ps
+
+# View resource usage
+docker stats
+
+# Check specific service
+docker inspect event-tagger
 ```
 
 ## 🔍 Operational Commands
