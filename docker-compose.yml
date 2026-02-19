@@ -130,6 +130,24 @@ services:
       - kafka-network
     restart: unless-stopped
 
+  news-producer:
+    build:
+      context: .
+      dockerfile: Dockerfile.producer
+    container_name: news-producer
+    depends_on:
+      - kafka
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OUTPUT_TOPIC: raw-logs
+      NEWS_API_KEY: ${NEWS_API_KEY}
+      POLL_INTERVAL: 900
+      NEWS_CATEGORIES: technology,business,science,health
+    command: python kafka_producer_news.py
+    networks:
+      - kafka-network
+    restart: unless-stopped
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus
