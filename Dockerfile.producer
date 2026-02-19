@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements_prod.txt .
+RUN pip install --no-cache-dir -r requirements_prod.txt
+
+COPY kafka_producer.py .
+COPY config.py .
+COPY HDFS_2k.log_structured.csv .
+
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "kafka_producer.py"]
