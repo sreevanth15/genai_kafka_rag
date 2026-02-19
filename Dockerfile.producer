@@ -6,6 +6,7 @@ COPY requirements_prod.txt .
 RUN pip install --no-cache-dir -r requirements_prod.txt
 
 COPY kafka_producer.py .
+COPY kafka_producer_news.py .
 COPY config.py .
 COPY HDFS_2k.log_structured.csv .
 
